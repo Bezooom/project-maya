@@ -429,6 +429,29 @@
    }
   }
  },
+ "atomicchat": {
+  "_": "AtomicChat's DeepSeek-V4.1-Flash-1214 Uncensored GSQ-RCO GGUF: IQ2_XXS experts with a Q3_K Engram table, which this Maya fork reads and packs with tools/ds4/pack_gguf.py (no separate Engram table shard; text only).",
+  "name": "DeepSeek-V4.1-Flash-1214 Uncensored (AtomicChat)",
+  "repo": "AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF",
+  "revision": "e16033bb865f15aa492b7ab4a8d97c23ed5d88a3",
+  "license": "MIT",
+  "quants": {
+   "IQ2_XXS-Engram-Q3_K": {
+    "about": "AtomicChat's IQ2_XXS experts with Q3_K Engram tables (222.9 GB; 132.1 GB routed experts, 84.5 GB Engram read from the SSD)",
+    "folder": "",
+    "memory_gb": 140,
+    "files": {
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00001-of-00007.gguf": [5779232, "6dc8ea53ac8d2a3db43aee954b80b13f6e43c3cc2ed6f33d0bdf8fad1c7f8fff"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00002-of-00007.gguf": [455086304, "88b0e2a33ccf45dc836aeeba101f00b66af255c675dcece7e72c59fad96d0c84"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00003-of-00007.gguf": [84482513692, "c54e1f6e0b73d74535f59659674de9b6b142611fa8e1d28189b5c1d925c96f6b"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00004-of-00007.gguf": [37857465952, "39ce17dfcb4b96aa4d7cc4d46fd5f8d42545f154943b234008bb1589006746c2"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00005-of-00007.gguf": [37282531776, "4ea768091908ab3cd2109fb72da2a551401ad1560dd4bfce8b5ed41beaef1346"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00006-of-00007.gguf": [36755743168, "c1d54cb8c09d764cd831525adc0e3511c79c3cc2f0e181a1ad2cb1849cfcd6fa"],
+     "DeepSeek-V4.1-Flash-1214-GSQ-RCO-IQ2_XXS-Engram-Q3_K-00007-of-00007.gguf": [26039645760, "36fc2ac30d44eee1025c250cd19218ffeaf12418dd17d5704fe05ff27bf70acd"]
+    }
+   }
+  }
+ },
  "ablate": {
   "_": "Refusal ablation: DeepSeek-V4.1-Flash-1214's direction file (a control vector) from Maya's own 1214 repo, folder refusal-directions/, stored there as .bin (the same bytes, a GGUF by content: the Hub's model box keeps describing the model) and saved locally as DeepSeek-V4.1-Flash-1214-refusal-direction.gguf. Pinned by revision and sha256 (maya.ablate_pin) once uploaded: tools/ds4/fill_ds1214_pins.py fills it when the file is on the Hub and leaves the placeholders while it is not (the setup then offers no ablation for 1214 and tries again at the next setup).",
   "repo": "peasantsmith/DeepSeek-V4.1-Flash-1214-Maya-GGUF",

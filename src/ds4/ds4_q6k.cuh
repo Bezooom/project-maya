@@ -26,6 +26,26 @@ __device__ __forceinline__ float q6k_value(const uint8_t* __restrict__ b, int i)
     return __fmul_rn(__fmul_rn(d, (float) sc[(l >> 4) + 2 * quarter]), (float) q);
 }
 
+// one value of a ggml Q3_K superblock (256 values, 110 bytes: hmask[32], qs[64], scales[12], d F16), as
+// ggml's dequantize_row_q3_K computes it: d * scale * q, the two products in that order in F32.
+constexpr int kQ3kBytes = 110;
+
+__device__ __forceinline__ int q3k_scale(const uint8_t* __restrict__ sc, int is) {
+    const int lo = is < 8 ? sc[is] & 15 : sc[is - 8] >> 4;
+    const int hi = (sc[8 + (is & 3)] >> (2 * (is >> 2))) & 3;
+    return (lo | (hi << 4)) - 32;
+}
+
+__device__ __forceinline__ float q3k_value(const uint8_t* __restrict__ b, int i) {
+    const int ib = (i >> 5) & 7, pos = i & 31;
+    const int n = ib >> 2, j = ib & 3;
+    const int q = (int) ((b[32 + 32 * n + pos] >> (2 * j)) & 3) -
+                  (((b[pos] >> (4 * n + j)) & 1) ? 0 : 4);
+    const float d = __half2float(__ushort_as_half((unsigned short) (b[108] | (b[109] << 8))));
+    const float sc = (float) q3k_scale(b + 96, 8 * n + 2 * j + (pos >= 16 ? 1 : 0));
+    return __fmul_rn(__fmul_rn(d, sc), (float) q);
+}
+
 // one value of a ggml IQ4_NL block (32 values, 18 bytes: d F16, then value j in byte j's low nibble (j < 16) or byte
 // j - 16's high nibble, a code into kvalues_iq4nl), as ggml's dequantize_row_iq4_nl computes it: d * kvalues[code]
 constexpr int kIq4nlBytes = 18;
@@ -146,16 +166,20 @@ inline void q6k_values(const uint8_t* b, float* y) {
         }
 }
 
-// value e of an Engram row in format fmt (1 Q6_K, 2 IQ4_NL, 3 Q5_K; the row's blocks from its start)
+// value e of an Engram row in format fmt (1 Q6_K, 2 IQ4_NL, 3 Q5_K, 4 Q3_K; the row's blocks from its start)
 __device__ __forceinline__ float eg_block_value(const uint8_t* __restrict__ row, int e, int fmt) {
     return fmt == 1   ? q6k_value(row + (size_t) (e / 256) * kQ6kBytes, e % 256)
            : fmt == 3 ? q5k_value(row + (size_t) (e / 256) * kQ5kBytes, e % 256)
+           : fmt == 4 ? q3k_value(row + (size_t) (e / 256) * kQ3kBytes, e % 256)
                       : iq4nl_value(row + (size_t) (e / 32) * kIq4nlBytes, e % 32);
 }
 
 // the bytes of an Engram row of hd values in a GGUF block format (fmt as above), its scales inside
 inline uint32_t eg_block_row_bytes(int fmt, int hd) {
-    return (uint32_t) (fmt == 1 ? hd / 256 * kQ6kBytes : fmt == 3 ? hd / 256 * kQ5kBytes : hd / 32 * kIq4nlBytes);
+    return (uint32_t) (fmt == 1 ? hd / 256 * kQ6kBytes
+                      : fmt == 3 ? hd / 256 * kQ5kBytes
+                      : fmt == 4 ? hd / 256 * kQ3kBytes
+                                 : hd / 32 * kIq4nlBytes);
 }
 
 }  // namespace maya::ds4

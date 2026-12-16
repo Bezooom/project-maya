@@ -614,7 +614,8 @@ DS4_1214_MANIFEST = ROOT / "tools" / "ds4" / "download_1214.json"
 DS4_1214_UD = {"1214-gguf-q8": "UD-Q8_K_XL", "1214-gguf-q4": "UD-Q4_K_XL", "1214-gguf-iq1_s": "UD-IQ1_S",
                "1214-gguf-iq1_m": "UD-IQ1_M", "1214-gguf-iq2_xxs": "UD-IQ2_XXS", "1214-gguf-q2_k_xl": "UD-Q2_K_XL",
                "1214-gguf-iq3_xxs": "UD-IQ3_XXS", "1214-gguf-iq3_s": "UD-IQ3_S", "1214-gguf-q3_k_xl": "UD-Q3_K_XL"}
-DS4_1214_QUANTS = ("1214-maya-xs",) + tuple(DS4_1214_UD)
+DS4_1214_ATOMIC = {"1214-atomicchat-iq2_xxs-q3_k": "IQ2_XXS-Engram-Q3_K"}
+DS4_1214_QUANTS = ("1214-maya-xs",) + tuple(DS4_1214_UD) + tuple(DS4_1214_ATOMIC)
 # the ones the 1214 list shows, below Maya's Maya-XS: all nine (the owner, 15 Dec 2026 08:24), smallest first - a ladder
 # of sizes by the VRAM + RAM each needs ("memory_gb")
 DS4_1214_UD_LISTED = ("1214-gguf-iq1_s", "1214-gguf-iq1_m", "1214-gguf-iq2_xxs", "1214-gguf-q2_k_xl", "1214-gguf-iq3_xxs",
@@ -640,6 +641,7 @@ DS4_QUANTS = {"gguf-q8": "UD-Q8_K_XL", "gguf-q4": "UD-Q4_K_XL", "1214-maya-xs": 
               "gguf-iq2_xxs": "UD-IQ2_XXS", "gguf-q2_k_xl": "UD-Q2_K_XL", "gguf-iq3_xxs": "UD-IQ3_XXS",
               "gguf-iq3_s": "UD-IQ3_S", "gguf-q3_k_xl": "UD-Q3_K_XL"}
 DS4_QUANTS.update(DS4_1214_UD)
+DS4_QUANTS.update({k: "AtomicChat IQ2_XXS (Q3_K Engram)" for k in DS4_1214_ATOMIC})
 DS4_MAYA = ("1214-maya-xs", "maya-s", "maya-m", "maya-xs")
 # unsloth's UD-Q4_K_XL is no longer in the setup's list (the owner, v1.1.34): --ds4-quant gguf-q4 and an install of it
 # work as before; the list shows it only on a PC that has it set up
@@ -9553,6 +9555,23 @@ def ds4_1214_ud_entry(quant: str) -> dict:
     return ((read_json(DS4_1214_MANIFEST).get("unsloth") or {}).get("quants") or {}).get(DS4_1214_UD.get(quant, "")) or {}
 
 
+def ds4_1214_atomic(quant: str | None) -> bool:
+    """Whether a DeepSeek quant key is AtomicChat's 1214 Uncensored GSQ-RCO GGUF (download_1214.json's "atomicchat")."""
+    return str(quant or "") in DS4_1214_ATOMIC
+
+
+def ds4_1214_atomic_entry(quant: str) -> dict:
+    """download_1214.json's "atomicchat" entry of a variant (its files, "about", "memory_gb"), {} if none."""
+    ac = (read_json(DS4_1214_MANIFEST).get("atomicchat") or {})
+    return (ac.get("quants") or {}).get(DS4_1214_ATOMIC.get(quant, "")) or {}
+
+
+def ds4_1214_atomic_offered() -> list:
+    """AtomicChat's 1214 GGUF variants the setup's list shows, once their pins are in download_1214.json."""
+    ac = read_json(DS4_1214_MANIFEST).get("atomicchat") or {}
+    return [k for k in DS4_1214_ATOMIC if _ds4_pin_ready(ac.get("revision"), ds4_1214_atomic_entry(k).get("files"))]
+
+
 def ds4_1214_ud_offered() -> list:
     """The unsloth 1214 variants the setup's list shows (DS4_1214_UD_LISTED) whose pins and Maya's side files (the
     tables, drafter and vision tower) are ready."""
@@ -9659,7 +9678,7 @@ def choose_ds4_1214_quant(a, prev: dict) -> str:
     says Maya-XS comes."""
     before = (prev.get("installer") or {}).get("ds4_quant")
     xs = ds4_maya_published("1214-maya-xs")
-    keys = (["1214-maya-xs"] if xs else []) + ds4_1214_ud_offered()
+    keys = (["1214-maya-xs"] if xs else []) + ds4_1214_ud_offered() + ds4_1214_atomic_offered()
     if before in DS4_1214_QUANTS and before not in keys:   # (set up before: kept in the list)
         keys.append(before)
     if getattr(a, "backend", None) == "intel":         # (an Arc card: the quants run there - INTEL_DS4_QUANTS)
@@ -9668,7 +9687,7 @@ def choose_ds4_1214_quant(a, prev: dict) -> str:
             fail(f"{Q.shown('deepseek', INTEL_DS4_QUANTS[0])}, the DeepSeek quant Maya runs on Intel, is not ready to "
                  "download in this version of Maya yet", f"update Maya, then run {ME} --backend intel --setup again")
     if not keys:
-        fail(f"{DS4_1214}: no files are pinned yet", f"run the setup with --ds4-quant (one of {', '.join(DS4_1214_UD)})")
+        fail(f"{DS4_1214}: no files are pinned yet", f"run the setup with --ds4-quant (one of {', '.join(DS4_1214_QUANTS)})")
     if len(keys) == 1:
         return keys[0]
     gpus = setup_gpus(a)
@@ -9685,6 +9704,11 @@ def choose_ds4_1214_quant(a, prev: dict) -> str:
         if k == "1214-maya-xs":
             gb, about = ds4_gguf_model(k)["download_gb"], ("Maya's own quant: experts in ~1.6 bits, dense Q6_K, n-gram "
                                                             "tables Q6_K, its own 2-bit drafter, ~121 GB in memory")
+        elif ds4_1214_atomic(k):
+            mk = ds4_gguf_model(k)
+            gb = mk["download_gb"]
+            about = (f"AtomicChat's {DS4_1214_ATOMIC[k]} GGUF: {ds4_1214_atomic_entry(k).get('about', '').split(';')[0]}; "
+                     f"about {sizes[k]:.0f} GB of VRAM + RAM hold it (Engram Q3_K tables read from the SSD; text only)")
         else:
             mk = ds4_gguf_model(k)
             gb = mk["download_gb"] - mk["files"].get(ds4_own_table(k) or "", 0) / 1e9 + tables
@@ -9740,6 +9764,16 @@ def ds4_gguf_model(quant: str) -> dict:
         files = {Path(k).name: v for k, v in q["files"].items()}
         return {"about": f"{DS4_1214} as unsloth's {DS4_QUANTS[quant]} GGUF ({q.get('about', '')})", "format": "ds4-gguf",
                 "repo": un["repo"], "revision": un["revision"], "folder": DS4_QUANTS[quant],
+                "files": {k: v[0] for k, v in files.items()}, "sha256": {k: v[1] for k, v in files.items()},
+                "download_gb": sum(v[0] for v in files.values()) / 1e9, "earlier": [], "tables": []}
+    if ds4_1214_atomic(quant):                         # (AtomicChat's 1214 GSQ-RCO: its own repo and revision)
+        ac = read_json(DS4_1214_MANIFEST).get("atomicchat") or {}
+        q = ds4_1214_atomic_entry(quant)
+        if not _ds4_pin_ready(ac.get("revision"), q.get("files")):
+            fail(f"{DS4_1214_MANIFEST} is missing or damaged", "restore it (git checkout tools/ds4/download_1214.json)")
+        files = {Path(k).name: v for k, v in q["files"].items()}
+        return {"about": f"{DS4_1214} as AtomicChat's {DS4_1214_ATOMIC[quant]} GGUF ({q.get('about', '')})",
+                "format": "ds4-gguf", "repo": ac["repo"], "revision": ac["revision"], "folder": q.get("folder", ""),
                 "files": {k: v[0] for k, v in files.items()}, "sha256": {k: v[1] for k, v in files.items()},
                 "download_gb": sum(v[0] for v in files.values()) / 1e9, "earlier": [], "tables": []}
     if ds4_is_1214(quant):
@@ -9954,6 +9988,8 @@ def ds4_quant_drafter(quant: str) -> dict | None:
     """A Maya quant's own DSpark drafter (download_gguf.json's maya / quants / <quant> / "drafter", or
     download_1214.json for 1214: e.g. Maya-XS's, its experts in 2 bits) as offer_download's form plus "json" (its
     .json's name in dspark/), or None: the shared one."""
+    if ds4_1214_atomic(quant):                         # (AtomicChat's compact GGUF ships no DSpark drafter)
+        return None
     if ds4_1214_ud(quant):                             # (unsloth's 1214 GGUFs: Maya's 1214 drafter)
         return ds4_1214_side("drafter")
     if quant not in DS4_MAYA:
@@ -9984,6 +10020,8 @@ def ds4_drafter_step(a, d: Path, quant: str | None = None) -> bool:
     the GGUF path's formats (tools/ds4/drafter_pack.py: dspark.bin) - its three shards are removed after that.  A quant
     with its own drafter (ds4_quant_drafter) gets that one instead.  False: not there (not downloaded): the model runs
     without it."""
+    if ds4_1214_atomic(quant):
+        return False
     if ds4_is_1214(quant):
         own = ds4_quant_drafter(quant)
         if own is None:
@@ -10102,6 +10140,8 @@ def ds4_vision_blocker(pc: dict) -> str | None:
 def ds4_vision_1214_model(quant: str | None = None) -> dict | None:
     """DeepSeek-V4.1-Flash-1214's pre-packed vision tower (vision.bin + vision.json in our 1214 HF repo), or None
     while its pins in download_1214.json are still placeholders (an unsloth variant: the "side" pins)."""
+    if ds4_1214_atomic(quant):                         # (AtomicChat's compact profile here is text only)
+        return None
     if ds4_1214_ud(quant):
         return ds4_1214_side("vision")
     man = read_json(DS4_1214_MANIFEST)
@@ -10124,6 +10164,9 @@ def ds4_vision_step(a, pc: dict, d: Path, mmproj: bool = False, v: Path | None =
     False: no vision tower (skipped, cannot run here, or not downloaded): the model reads text only.  v: the folder
     (default ds4_vision_dir(d); an EXL3 quant whose own tower the engine does not read: ds4_exl3_vision_dir's)."""
     step(7, "images (the vision tower)")
+    if ds4_1214_atomic(quant):
+        ok("skipped: AtomicChat profile is text only")
+        return False
     if a.no_vision:
         ok("skipped (--no-vision): the model reads text only")
         return False
@@ -10229,6 +10272,9 @@ def choose_ds4_quant(a, prev: dict) -> str:
     for k in ("exl3-3.5", "exl3-2.25"):   # (each one's whole download, from its own manifest)
         if k in keys:
             gb[k] = ds4_model(k)["download_gb"]
+    for k in DS4_1214_ATOMIC:
+        if k in keys:
+            gb[k] = ds4_gguf_model(k)["download_gb"]
     about = {"1214-maya-xs": "DeepSeek-V4.1-Flash-1214 Maya-XS: experts in ~1.6 bits, dense Q6_K, n-gram tables Q6_K "
                              "(5-shard split), ~121 GB in memory",
              "maya-s": "Maya's quant: experts in 2-3 bits, the most of it in memory",
@@ -10262,6 +10308,10 @@ def choose_ds4_quant(a, prev: dict) -> str:
     about["gguf-iq3_s"] = ("unsloth's UD-IQ3_S: close to Q8's quality (KLD 0.061 vs Q8's 0.047; Maya-S 0.119), about 262 GB of "
                            "VRAM + RAM plus the 161 GB n-gram tables read from the SSD; for PCs with about 270 GB or more of "
                            "VRAM + RAM - below that it reads experts from the disk and gets slow")
+    for k in DS4_1214_ATOMIC:
+        q = ds4_1214_atomic_entry(k)
+        about[k] = (f"AtomicChat's {DS4_1214_ATOMIC[k]} GGUF: {q.get('about', '')}; ~{ds4_memory_gb(k):.0f} GB of VRAM + "
+                    "RAM hold it; Engram Q3_K tables read from the SSD; text only")
     label = {k: (Q.shown("deepseek", k, gb.get(k)), about[k]) for k in DS4_QUANTS if k in about}
     pick = choose(f"Which files of {DS4}?", ["The GGUFs run on any NVIDIA GPU from Volta (V100) on and on AMD, whatever "
                                              "the memory: the experts that do not", "fit in VRAM are read from RAM and "
@@ -10279,6 +10329,8 @@ def ds4_memory_gb(quant: str) -> float:
     else the GGUF's files (unsloth's); DS4_MEMORY_GB when the manifest lists none."""
     if quant in DS4_EXL3:
         return float(DS4_EXL3[quant]["memory_gb"])
+    if ds4_1214_atomic(quant):
+        return float(ds4_1214_atomic_entry(quant).get("memory_gb") or 140)
     if ds4_1214_ud(quant):                             # (its files but its own table shard)
         q = ds4_1214_ud_entry(quant)
         return float(q.get("memory_gb") or sum(v[0] for v in (q.get("files") or {}).values()) / 1e9 or DS4_MEMORY_GB)
@@ -10333,6 +10385,8 @@ def ds4_trim_files(m: dict, names: list) -> dict:
 def ds4_own_table(quant: str) -> str | None:
     """The shard of a unsloth GGUF that holds only the n-gram tables (download_gguf.json's "table"): left out, Maya's
     Q6_K tables are read instead (every DeepSeek quant takes them from Maya's repo)."""
+    if ds4_1214_atomic(quant):                         # (its Engram tables live in the model shards)
+        return None
     q = ds4_1214_ud_entry(quant) if ds4_1214_ud(quant) else \
         ((read_json(DS4_GGUF_MANIFEST).get("quants") or {}).get(DS4_QUANTS.get(quant, "")) or {})
     return Path(q["table"]).name if q.get("table") else None
@@ -10598,6 +10652,8 @@ def ds4_dir(a, models: Path, prev: dict, quant: str = "exl3") -> Path:
             return d
     if quant in DS4_EXL3:
         return models / DS4_EXL3[quant]["dir"]
+    if ds4_1214_atomic(quant):
+        return models / f"{DS4_1214}-AtomicChat-GGUF" / DS4_1214_ATOMIC[quant]
     if ds4_1214_ud(quant):
         return models / f"{DS4_1214}-GGUF" / DS4_QUANTS[quant]
     if ds4_is_1214(quant):
@@ -10941,6 +10997,7 @@ def set_up_ds4(a, prev: dict) -> Path | None:
              "the drive (an NVMe SSD), so it starts with less memory and answers slower - tell us how it goes in an issue")
     step(2, "your choices")                            # 2
     ok(f"files: {Q.shown('deepseek', quant)}" + (" (Maya's quant)" if quant in DS4_MAYA else
+                                                 " (AtomicChat's GGUF)" if ds4_1214_atomic(quant) else
                                                  " (a gated repo: your Hugging Face token)" if quant in DS4_ABL else
                                                  " (unsloth's GGUF)" if gguf else
                                                  f" ({DS4_EXL3[quant]['by']}'s EXL3 quant at {DS4_EXL3[quant]['bits']} bits)"))
