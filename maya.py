@@ -10246,7 +10246,8 @@ def choose_ds4_quant(a, prev: dict) -> str:
     exl3_ok = hip or not ccs or max(ccs) >= DS4_MIN_CC
     before = (prev.get("installer") or {}).get("ds4_quant")
     keys = maya + list(DS4_ABL) + list(DS4_UD_LISTED) + [
-        k for k in DS4_QUANTS if k not in DS4_MAYA + DS4_ABL + DS4_UD_LISTED + tuple(DS4_1214_UD) and (exl3_ok or k not in DS4_EXL3)
+        k for k in DS4_QUANTS if k not in DS4_MAYA + DS4_ABL + DS4_UD_LISTED + tuple(DS4_1214_UD) + tuple(DS4_1214_ATOMIC)
+                                   and (exl3_ok or k not in DS4_EXL3)
                                    and (k not in DS4_BY_HAND + DS4_UD or k == before)]   # (a chosen-by-hand one: only where it is installed)
     abl = ds4_abl_recommended(hip)
     # Maya's quants by this PC's VRAM + RAM (fit_recommendation): no larger than Maya-S (the first listed), the cache

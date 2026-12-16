@@ -160,7 +160,8 @@ class ChooseFiles(unittest.TestCase):
         xs = maya.ds4_maya_published("1214-maya-xs")   # (published: Maya-XS the default whatever fits, else what fits)
         self.assertEqual(k, "1214-maya-xs") if xs else self.assertIn(k, maya.DS4_1214_UD_LISTED)
         rows = ch.call_args[0][2]
-        self.assertEqual(len(rows), len(maya.DS4_1214_UD_LISTED) + (1 if maya.ds4_maya_published("1214-maya-xs") else 0))
+        self.assertEqual(len(rows), len(maya.DS4_1214_UD_LISTED) + len(maya.ds4_1214_atomic_offered())
+                         + (1 if maya.ds4_maya_published("1214-maya-xs") else 0))
         self.assertTrue(all("DeepSeek V4.1 1214" in r[0] for r in rows))
         self.assertLess(maya.ds4_memory_gb(k), 216)   # (Maya-XS not published: the largest that fits 216 GB as the default)
 
@@ -223,7 +224,8 @@ class ModelsPage(unittest.TestCase):
         cat = {r["id"]: r for r in model_pull.catalog(tmp, {}, {"backend": "cuda"}, [86], other_sizes={})}
         rows = [r["id"] for r in cat.values() if r.get("section") == model_pull.DS4_1214_SECTION]
         xs = ["deepseek-1214-maya-xs"] if maya.ds4_maya_published("1214-maya-xs") else []   # (Maya-XS first once pinned)
-        self.assertEqual(rows, xs + [Q.setup_id("deepseek", k) for k in maya.DS4_1214_UD_LISTED])   # (all nine, smallest first)
+        self.assertEqual(rows, xs + [Q.setup_id("deepseek", k) for k in maya.DS4_1214_UD_LISTED]
+                         + [Q.setup_id("deepseek", k) for k in maya.ds4_1214_atomic_offered()])
         for k in maya.DS4_1214_UD:
             ident = Q.setup_id("deepseek", k)
             self.assertEqual((cat[ident]["by"], cat[ident]["group"]), ("unsloth", "other"))
@@ -231,7 +233,17 @@ class ModelsPage(unittest.TestCase):
             cmd = model_pull.setup_command(ident, {})
             self.assertEqual(cmd[cmd.index("--model") + 1], Q.setup_id("deepseek", k))
             self.assertNotIn("--ds4-quant", cmd)
+        for k in maya.ds4_1214_atomic_offered():
+            ident = Q.setup_id("deepseek", k)
+            self.assertEqual((cat[ident]["by"], cat[ident]["group"], cat[ident]["section"]),
+                             ("AtomicChat", "other", model_pull.DS4_1214_SECTION))
+            self.assertTrue(cat[ident]["name"].startswith("DeepSeek V4.1 1214 · AtomicChat"))
+            self.assertEqual(cat[ident]["note"], "text only")
+            cmd = model_pull.setup_command(ident, {})
+            self.assertEqual(cmd[cmd.index("--model") + 1], ident)
+            self.assertNotIn("--ds4-quant", cmd)
         self.assertGreater(model_pull._other_sizes().get("deepseek-1214-ud-iq1_m", 0), 280)   # (140 + 161 tables)
+        self.assertGreater(model_pull._other_sizes().get("deepseek-1214-atomicchat-iq2_xxs-q3_k", 0), 220)
 
 
 if __name__ == "__main__":
@@ -356,7 +368,7 @@ class Maya1214FirstAndRecommended(unittest.TestCase):
             self.assertEqual(got["rows"][0][1], "recommended")
             self.assertIn("dense Q6_K", got["rows"][0][2])
             self.assertTrue(all(r[1] is None for r in got["rows"][1:]))
-            self.assertEqual(len(got["rows"]), 1 + len(maya.DS4_1214_UD_LISTED))
+            self.assertEqual(len(got["rows"]), 1 + len(maya.DS4_1214_UD_LISTED) + len(maya.ds4_1214_atomic_offered()))
 
     def test_a_file_set_up_before_stays_the_default(self):
         prev = {"installer": {"ds4_quant": "1214-gguf-q2_k_xl"}}
