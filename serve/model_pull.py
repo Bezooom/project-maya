@@ -35,8 +35,9 @@ DS4_OTHER = (("exl3-2.25", "turboderp"), ("exl3", "LibertAIDAI"), ("exl3-3.5", "
              # (unsloth's GGUFs of DeepSeek-V4.1-Flash-1214, Maya's n-gram tables, drafter and vision with them:
              #  maya.DS4_1214_UD - the ids the setup's own, maya_quants.DS4_1214_UD_QUANTS)
              *((f"1214-gguf-{k}", "unsloth") for k in ("iq1_s", "iq1_m", "iq2_xxs", "q2_k_xl", "iq3_xxs", "iq3_s",
-                                                         "q3_k_xl", "q4", "q8")))   # (all nine, smallest first:
-                                                                                     #  maya.DS4_1214_UD_LISTED)
+                                                         "q3_k_xl", "q4", "q8")),   # (all nine, smallest first:
+                                                                                    #  maya.DS4_1214_UD_LISTED)
+               ("1214-atomicchat-iq2_xxs-q3_k", "AtomicChat"))
 GLM_EXL3 = ("EXL3-3.05bpw", "EXL3-4.05bpw")
 # (Qwen3.8-Flash-Next itself: unsloth's UD-IQ2_XS only - its other UD quants run on the same code but are not listed;
 #  the setup id: maya_quants.QWEN_UD_IDS[0])
@@ -88,6 +89,8 @@ def _note(fam: str, key: str, backend: str) -> str:
     out = []
     if key in GATED:
         out.append("gated repo: needs your Hugging Face token (HF_TOKEN or `hf auth login`)")
+    if fam == "deepseek" and any(k == key for _, k, _, _ in Q.DS4_1214_ATOMIC_QUANTS):
+        out.append("text only")
     if fam == "ik2" and Q.ik2_small_key(key):
         out.append("reads pictures; about 150 GB of VRAM and RAM together: one or more NVIDIA GPUs of 12 GB or more "
                    "(Linux; one on Windows), an AMD one (Linux) or a Ryzen AI Max with 192 GB")
@@ -371,6 +374,8 @@ def _other_sizes() -> dict:
                 gb = maya.ds4_model(key)["download_gb"]
             elif fam == "deepseek" and key in maya.DS4_ABL:
                 gb = maya.ds4_gguf_model(key)["download_gb"] + maya.ds4_abl_engram_gb()
+            elif fam == "deepseek" and maya.ds4_1214_atomic(key):
+                gb = maya.ds4_gguf_model(key)["download_gb"]
             elif fam == "deepseek":
                 mk, t = maya.ds4_gguf_model(key), maya.ds4_own_table(key)
                 tables = maya.ds4_1214_tables_gb() if maya.ds4_1214_ud(key) else maya.ds4_abl_engram_gb()
