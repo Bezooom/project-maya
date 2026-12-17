@@ -2,10 +2,12 @@
 
 <div align="center">
 
-<h1 align="center">Hy4-flash Uncensored на 2×RTX 3090 без P2P</h1>
+<h1 align="center">Project Maya на 2×RTX 3090: Hy4-flash Uncensored без P2P и DeepSeek-V4.1-Flash-1214 AtomicChat</h1>
 
 <p align="center">
-  Форк <a href="https://github.com/alesha-pro/project-maya/tree/hy4-flash">alesha-pro/project-maya</a>: 220B MoE Tencent Hy4-flash, 262144 контекста, vision, MTP и abliteration-вектор на двух картах, даже если чипсет не умеет P2P.
+  Форк <a href="https://github.com/alesha-pro/project-maya/tree/hy4-flash">alesha-pro/project-maya</a> на пару RTX 3090.
+  Ветка по умолчанию: 220B MoE Tencent Hy4-flash, 262144 контекста, vision, MTP и abliteration-вектор на двух картах, даже если чипсет не умеет P2P.
+  Ветка <code>atomicchat-q3-engram</code>: DeepSeek-V4.1-Flash-1214 Uncensored (AtomicChat IQ2_XXS + Q3_K Engram) на тех же двух 3090.
   <br />
   <br />
   <a href="https://github.com/alesha-pro/project-maya/pull/2"><strong>Pull Request »</strong></a> ·
@@ -27,6 +29,7 @@
 <summary><b>📑 Содержание</b></summary>
 
 - [📖 О проекте](#-о-проекте)
+- [🧬 DeepSeek-V4.1-Flash-1214 AtomicChat (Q3_K Engram) на 2×RTX 3090](#-deepseek-v41-flash-1214-atomicchat-q3_k-engram-на-2rtx-3090)
 - [🧩 Что даёт патч](#-что-даёт-патч)
 - [⚙️ Как работает транспорт](#-как-работает-транспорт)
 - [🚀 Быстрый старт](#-быстрый-старт)
@@ -48,6 +51,34 @@
 Ветка по умолчанию `bezooom/readme` содержит патч, этот README и upstream-коммит
 [`4c7cc48b`](https://github.com/alesha-pro/project-maya/commit/4c7cc48b) (fallback Engram в writable pinned RAM,
 когда read-only host pinning не поддерживается).
+
+## 🧬 DeepSeek-V4.1-Flash-1214 AtomicChat (Q3_K Engram) на 2×RTX 3090
+
+Форк также делался под DeepSeek-V4.1-Flash-1214 Uncensored (AtomicChat GSQ-RCO, IQ2_XXS experts + Q3_K Engram)
+на двух RTX 3090. Это отдельная ветка [`atomicchat-q3-engram`](https://github.com/Bezooom/project-maya/tree/atomicchat-q3-engram)
+(`b19fbdc`, база upstream v1.2.19): движок и упаковщик читают ggml Q3_K Engram, в setup и `tools/ds4/download_1214.json`
+добавлен профиль `1214-atomicchat-iq2_xxs-q3_k` (text-only, без DSpark-драфтера).
+
+| Параметр | Значение |
+| --- | --- |
+| Модель | DeepSeek-V4.1-Flash-1214 Uncensored, AtomicChat GSQ-RCO GGUF: IQ2_XXS experts + Q3_K Engram, 222,9 ГБ (7 шардов) |
+| Железо | 2×RTX 3090 24 ГБ, 126 ГБ DDR4, NVMe; ~44,7 ГБ весов/экспертов/кэшей на GPU (21,7 + 23,1 ГБ), 10 920 экспертов (93,9 ГБ) в RAM CPU-лейна, 22 потока |
+| Контекст | 262144, `--vision off` |
+| Скорость, стенд 2026-12-16/17 | декод 30–33 tok/s устойчиво (медиана ~33 tok/s по логу 921 ответа), короткие ответы 21–34 tok/s; холодный prefill ~800–900 tok/s (80 000 токенов за 89 с); prefix cache: 170k токенов, 1 новый токен за 64 мс |
+| Сборка | `maya-ds4` с nvcc 12.4.131 + g++-13.4 |
+
+Запуск:
+
+```bash
+git clone -b atomicchat-q3-engram https://github.com/Bezooom/project-maya
+cd project-maya
+./maya.sh
+```
+
+В setup выбрать DeepSeek V4.1 1214 и квант **AtomicChat IQ2_XXS (Q3_K Engram)** (ключ
+`1214-atomicchat-iq2_xxs-q3_k`); setup соберёт `maya-ds4` и профиль
+`maya-deepseek-1214-atomicchat-iq2_xxs-q3_k.json`. На стенде модель отвечает на `http://127.0.0.1:18081/`
+(OpenAI/Anthropic API, контекст 262144).
 
 ## 🧩 Что даёт патч
 
@@ -109,7 +140,7 @@ RSS около 61 ГиБ, VmSwap движка 344 МБ. Для сравнени�
 
 ## ⚠️ Ограничения
 
-- Протестированы только две карты и набор IQ2_XXS. Четыре GPU и Q3_K не проверялись.
+- Для Hy4-flash протестированы только две карты и IQ2_XXS; четыре GPU и Q3_K trunk не проверялись. DeepSeek-ветка использует Q3_K Engram (см. раздел выше).
 - Host-транспорт добавляет задержку PCIe; на машине с рабочим P2P должен оставаться device-путь.
 - Длинный prefill (десятки тысяч токенов) не замерялся.
 - Engram direct читают оба шарда; общий кэш строк гасит повторное чтение.
@@ -118,6 +149,7 @@ RSS около 61 ГиБ, VmSwap движка 344 МБ. Для сравнени�
 ## 🔗 Ссылки
 
 - PR: https://github.com/alesha-pro/project-maya/pull/2
+- DeepSeek-ветка: https://github.com/Bezooom/project-maya/tree/atomicchat-q3-engram
 - Upstream-гид: [docs/HY4-FLASH.md](docs/HY4-FLASH.md)
 - Веса: https://huggingface.co/alesha-pro/Hy4-flash-Uncensored-GGUF
 - Патч: `git diff 7d04c8d^..7d04c8d`
