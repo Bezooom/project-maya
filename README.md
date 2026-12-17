@@ -55,9 +55,10 @@
 ## 🧬 DeepSeek-V4.1-Flash-1214 AtomicChat (Q3_K Engram) на 2×RTX 3090
 
 Форк также делался под DeepSeek-V4.1-Flash-1214 Uncensored (AtomicChat GSQ-RCO, IQ2_XXS experts + Q3_K Engram)
-на двух RTX 3090. Это отдельная ветка [`atomicchat-q3-engram`](https://github.com/Bezooom/project-maya/tree/atomicchat-q3-engram)
-(`b19fbdc`, база upstream v1.2.19): движок и упаковщик читают ggml Q3_K Engram, в setup и `tools/ds4/download_1214.json`
-добавлен профиль `1214-atomicchat-iq2_xxs-q3_k` (text-only, без DSpark-драфтера).
+на двух RTX 3090. Профиль живёт в отдельной ветке [`atomicchat-q3-engram`](https://github.com/Bezooom/project-maya/tree/atomicchat-q3-engram)
+(`b19fbdc`, база upstream v1.2.19), в ветке по умолчанию `bezooom/readme` его нет: движок и упаковщик в этой ветке
+читают ggml Q3_K Engram, в setup и `tools/ds4/download_1214.json` добавлен профиль
+`1214-atomicchat-iq2_xxs-q3_k` (text-only, без DSpark-драфтера).
 
 | Параметр | Значение |
 | --- | --- |
@@ -75,10 +76,11 @@ cd project-maya
 ./maya.sh
 ```
 
-В setup выбрать DeepSeek V4.1 1214 и квант **AtomicChat IQ2_XXS (Q3_K Engram)** (ключ
-`1214-atomicchat-iq2_xxs-q3_k`); setup соберёт `maya-ds4` и профиль
-`maya-deepseek-1214-atomicchat-iq2_xxs-q3_k.json`. На стенде модель отвечает на `http://127.0.0.1:18081/`
-(OpenAI/Anthropic API, контекст 262144).
+В setup выбрать DeepSeek V4.1 1214 и квант **AtomicChat IQ2_XXS (Q3_K Engram)** (ключ `1214-atomicchat-iq2_xxs-q3_k`);
+setup соберёт `maya-ds4`. Конфиг `maya-deepseek-1214-atomicchat-iq2_xxs-q3_k.json` и обёртка
+`run-maya-deepseek-1214-atomicchat-iq2_xxs-q3_k.sh` на стенде локальные и в репозиторий не входят: на чистом клоне
+запуск через `./maya.sh` или свой конфиг. На стенде сервер слушает `http://127.0.0.1:18081/` (порт задаётся
+`--port`; OpenAI/Anthropic API, контекст 262144).
 
 ## 🧩 Что даёт патч
 
