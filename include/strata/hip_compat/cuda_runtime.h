@@ -43,7 +43,9 @@
 #define cudaErrorUnknown hipErrorUnknown
 #define cudaErrorInvalidConfiguration hipErrorInvalidConfiguration
 #define cudaErrorMemoryAllocation hipErrorOutOfMemory
+#define cudaErrorNotSupported hipErrorNotSupported
 #define cudaErrorStreamCaptureUnsupported hipErrorStreamCaptureUnsupported
+
 #define cudaError_t hipError_t
 #define cudaEventCreate hipEventCreate
 #define cudaEventCreateWithFlags hipEventCreateWithFlags
@@ -93,6 +95,7 @@ inline hipError_t cudaHostAlloc(T** p, size_t bytes, unsigned int flags) {
 #define cudaHostRegister hipHostRegister
 #define cudaHostRegisterMapped hipHostRegisterMapped
 #define cudaHostRegisterPortable hipHostRegisterPortable
+#define cudaHostRegisterReadOnly hipHostRegisterReadOnly
 #define cudaHostUnregister hipHostUnregister
 #define cudaLaunchHostFunc hipLaunchHostFunc
 #define cudaMalloc hipMalloc

@@ -33,8 +33,10 @@
 #define cublasGemmStridedBatchedEx hipblasGemmStridedBatchedEx
 #define cublasSgemm hipblasSgemm
 #define cublasSgemmStridedBatched hipblasSgemmStridedBatched
+#define cublasGetStream hipblasGetStream
 #define cublasHandle_t hipblasHandle_t
 #define cublasSetMathMode hipblasSetMathMode
+
 #define cublasSetStream hipblasSetStream
 #if defined(hipblasVersionMajor) && hipblasVersionMajor < 3
 // hipBLAS 2.x has no hipblasSetWorkspace: rocBLAS then sizes its own workspace (a no-op, the GEMMs are the same)

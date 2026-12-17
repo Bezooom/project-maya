@@ -47,6 +47,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <charconv>
@@ -440,7 +441,7 @@ struct Sampler {
         for (; t+4 <= V; t+=4) {
             const __m128 score = _mm_mul_ps(_mm_loadu_ps(lg+t), factor);
             unsigned mask = (unsigned)_mm_movemask_ps(_mm_cmpgt_ps(score, _mm_set1_ps(c.front().first)));
-            while (mask) { offer(t + __builtin_ctz(mask)); mask &= mask-1; }
+            while (mask) { offer(t + std::countr_zero(mask)); mask &= mask-1; }
         }
 #endif
         for (; t < V; ++t) offer(t);
