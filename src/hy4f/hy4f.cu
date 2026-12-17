@@ -1345,6 +1345,11 @@ struct Model::Impl {
     }
 
     static bool host_register_ro_supported(const std::vector<int>& devs) {
+#ifdef STRATA_USE_HIP
+        // HIP has no device attribute for read-only host registration; take the writable fallback below.
+        (void) devs;
+        return false;
+#else
         if (devs.empty()) return false;
         for (int dev : devs) {
             int supported = 0;
@@ -1355,6 +1360,7 @@ struct Model::Impl {
             if (!supported) return false;
         }
         return true;
+#endif
     }
 
     void load_engram(const std::vector<int>& devs) {
