@@ -45,6 +45,10 @@
 
 Это форк `alesha-pro/project-maya` (ветка `hy4-flash`) с локальным патчем. Upstream требует P2P для двух карт и на чипсетах с `CNS (Chipset not supported)` падает с `no P2P between GPUs 0 and 1`. Патч оставляет машины с P2P на прежнем device-пути, а без P2P переключает обмен на host-mapped буферы. PR: [#2](https://github.com/alesha-pro/project-maya/pull/2).
 
+Ветка по умолчанию `bezooom/readme` содержит патч, этот README и upstream-коммит
+[`4c7cc48b`](https://github.com/alesha-pro/project-maya/commit/4c7cc48b) (fallback Engram в writable pinned RAM,
+когда read-only host pinning не поддерживается).
+
 ## 🧩 Что даёт патч
 
 | Возможность | Состояние |
@@ -54,7 +58,7 @@
 | Uncensored-вектор (`HY4F_ABLATE`) | включён в конфиге |
 | Engram `O_DIRECT` на 2 GPU | работает, таблица 63 ГБ остаётся на NVMe |
 | 262144 контекста | работает |
-| Сборка nvcc 12.4 + gcc 12 | исправлена: `xmmintrin.h` вместо `immintrin.h` |
+| Сборка nvcc 12.4 + gcc-13 | исправлена: `xmmintrin.h` вместо `immintrin.h`; quickstart проверен с `g++-13` |
 
 ## ⚙️ Как работает транспорт
 
@@ -71,20 +75,23 @@ flowchart LR
 ## 🚀 Быстрый старт
 
 ```bash
-git clone -b hy4-flash https://github.com/Bezooom/project-maya
+git clone https://github.com/Bezooom/project-maya
 cd project-maya
-git checkout bezooom/readme
 
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSTRATA_ENABLE_CUDA=ON \
   -DCMAKE_CUDA_ARCHITECTURES=86 -DCMAKE_CUDA_COMPILER=/usr/bin/nvcc \
-  -DCMAKE_C_COMPILER=gcc-12 -DCMAKE_CXX_COMPILER=g++-12 \
-  -DCMAKE_CUDA_HOST_COMPILER=g++-12 -DSTRATA_BUILD_TESTS=OFF -DGGML_NATIVE=OFF
+  -DCMAKE_C_COMPILER=gcc-13 -DCMAKE_CXX_COMPILER=g++-13 \
+  -DCMAKE_CUDA_HOST_COMPILER=g++-13 -DSTRATA_BUILD_TESTS=OFF -DGGML_NATIVE=OFF
 cmake --build build -j 22 --target maya-hy4f
 ```
 
-Веса: IQ2_XXS набор (trunk 51 ГБ + Engram 63 ГБ), `mmproj`, вектор и `routing-profile.txt` из [alesha-pro/Hy4-flash-Uncensored-GGUF](https://huggingface.co/alesha-pro/Hy4-flash-Uncensored-GGUF). Конфиг: `docs/hy4-flash/hy4f-2gpu-iq2-nvme.json`, порт 18000.
+Ветка по умолчанию - `bezooom/readme` (патч + README + upstream-коммит `4c7cc48b`). Компилятор `g++-13`
+проверен на стенде; если в системе нет `g++-12`, не подставлять его в `CMAKE_*_COMPILER`.
 
-На этом стенде запуск и остановка обёрнуты в `~/start_hyf.sh` и `~/stop_ai.sh`; чат открывается на `http://127.0.0.1:18001/`.
+Веса: IQ2_XXS набор (trunk 51 ГБ + Engram 63 ГБ), `mmproj`, вектор и `routing-profile.txt` из [alesha-pro/Hy4-flash-Uncensored-GGUF](https://huggingface.co/alesha-pro/Hy4-flash-Uncensored-GGUF). Конфиг в репозитории: `docs/hy4-flash/hy4f-2gpu-iq2-nvme.json` (порт 18000); поправить в нём `exe`, `cwd` и пути к весам, затем запустить `python -m serve.server --engine maya --config docs/hy4-flash/hy4f-2gpu-iq2-nvme.json --host 127.0.0.1 --port 18000`.
+
+На этом стенде используется корневой `hy4f-2gpu-iq2-nvme.json` с локальными путями и портом 18001: запуск и остановка обёрнуты в `~/start_hyf.sh` и `~/stop_ai.sh`, чат открывается на `http://127.0.0.1:18001/`.
+
 
 ## 📊 Замеры
 

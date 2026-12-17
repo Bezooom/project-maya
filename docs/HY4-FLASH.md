@@ -4,6 +4,9 @@
 
 [Weights on Hugging Face](https://huggingface.co/alesha-pro/Hy4-flash-Uncensored-GGUF) · [Quick start](#quick-start) · [Uncensored](#uncensored) · [Numbers](#numbers)
 
+> This is the upstream guide for `alesha-pro/project-maya`. For the 2×RTX 3090 no-P2P fork build and
+> config see the [fork README](../README.md).
+
 | | 4x RTX 3090 | 2x RTX 3090 | 1x RTX 3090 |
 |---|---:|---:|---:|
 | Decode, tok/s | **176 to 251** | **70 to 104** (IQ2: 95 to 123) | **37 to 54** (IQ2: 54 to 68) |
