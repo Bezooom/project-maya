@@ -39,14 +39,14 @@ The Maya run config's `sampling` block accepts the same pair:
 
 `serve/server.py:sampling_defaults_from_config()` validates both values in `[0, 2]` and requires the pair. The values become defaults for requests that omit temperature; an explicit per-request pair overrides them. The portable bundle's `configs/maya-qwen4.json` uses `0.9 / 0.6` by default.
 
-The upstream `sampling_keys()` path in `serve/server.py` emits `think_temp=` and `answer_temp=` on the engine request line for both the greedy (`temperature=0`) and sampled branches.
+The `StrataEngine.sampling_keys()` path in `serve/server.py` (added by this fork's patch) emits `think_temp=` and `answer_temp=` on the engine request line for both the greedy (`temperature=0`) and sampled branches.
 
 ## Implementation points
 
 - `serve/server.py`:
   - adds `thinking_temperature` / `answer_temperature` to `SAMPLING_TYPES`;
   - validates the pair in `check_request_sampling()`;
-  - adds `try`-style phase keys in `StrataEngine.sampling_keys()` for both greedy and sampled requests;
+  - adds `think_temp` / `answer_temp` phase keys in `StrataEngine.sampling_keys()` for both greedy and sampled requests;
   - parses and validates the pair in `sampling_defaults_from_config()`.
 - `src/qwen4moe/q4_serve.cpp`:
   - parses `think_temp` / `answer_temp` in `parse_gen()` and rejects a half-pair;
