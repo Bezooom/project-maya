@@ -30,6 +30,7 @@
 
 - [📖 О проекте](#-о-проекте)
 - [🧬 DeepSeek-V4.1-Flash-1214 AtomicChat (Q3_K Engram) на 2×RTX 3090](#-deepseek-v41-flash-1214-atomicchat-q3_k-engram-на-2rtx-3090)
+- [⚡ Qwen4-35B-A3B: split-температура thinking/answer](#-qwen4-35b-a3b-split-температура-thinkinganswer)
 - [🧩 Что даёт патч](#-что-даёт-патч)
 - [⚙️ Как работает транспорт](#-как-работает-транспорт)
 - [🚀 Быстрый старт](#-быстрый-старт)
@@ -80,6 +81,17 @@ setup соберёт `maya-ds4`. Конфиг `maya-deepseek-1214-atomicchat-iq2
 `run-maya-deepseek-1214-atomicchat-iq2_xxs-q3_k.sh` на стенде локальные и в репозиторий не входят: на чистом клоне
 запуск через `./maya.sh` или свой конфиг. На стенде сервер слушает `http://127.0.0.1:18081/` (порт задаётся
 `--port`; OpenAI/Anthropic API, контекст 262144).
+
+## ⚡ Qwen4-35B-A3B: split-температура thinking/answer
+
+Ветка [`qwen4-split-temp`](https://github.com/Bezooom/project-maya/tree/qwen4-split-temp) (последний коммит `a0eedf1`, база upstream `v1.2.19` / `b19fbdc`) добавляет в движок `maya-qwen4moe` раздельную температуру reasoning и answer. В ветке по умолчанию `bezooom/readme` кода патча нет: он лежит в ветке `qwen4-split-temp`.
+
+- API принимает пару `thinking_temperature` / `answer_temperature` только вместе; переключение происходит на токене закрытия thinking, в speculative decode отложено до следующего verify-окна.
+- В run-конфиге блок `sampling` поддерживает дефолты `thinking_temperature` и `answer_temperature`; в комплекте используются `0.9` / `0.6`.
+- Проверенный профиль: 2×RTX 3090, `CTX=1048576`, `KV=q8`, MTP Q8; сборка `maya-qwen4moe` под sm_86.
+- На флешке комплект лежит в `maya-qwen4/` (бинарник, Python-сервер, токенизатор, MTP, refusal direction, конфиг, лаунчер `start_maya.sh`); веса Qwen4 берутся из соседнего `../model/`.
+
+Документация форка: [docs/QWEN4_SPLIT_TEMP.md](docs/QWEN4_SPLIT_TEMP.md) (API, конфиг, сборка, запуск на флешке, проверки и ограничения).
 
 ## 🧩 Что даёт патч
 
