@@ -216,6 +216,8 @@ struct decode_setup {
     int64_t                think_budget = -1;   // -1: none
     int32_t                think_end    = -1;   // -1: none
     int32_t                think_also   = -1;   // another id that ends the reasoning (-1: none)
+    bool                   switch_answer_temp = false;  // switch the sampler temperature after think closes
+    float                  answer_temperature = 0.0f;   // (think_temp / answer_temp, q4_serve.cpp)
     bool                   want_lp      = false;
     bool                   cvec         = false;  // every append steers with the loaded control vector (append_options)
     bool                   ablate       = false;  // every append projects the loaded refusal direction out
@@ -309,6 +311,8 @@ class spec_decoder {
     int          halt_   = 0;
     int64_t      n_gen_  = 0;
     bool         think_open_ = false;
+    bool         pending_temp_ = false;  // a phase temperature switch waits for the next decode round
+    float        pending_temperature_ = 0.0f;
     int32_t      pending_    = -1;
     int32_t      last_tok_   = -1;
 

@@ -49,6 +49,9 @@ The Qwen4 engine (`src/qwen4moe/`) ships under its own licence, the Project Maya
 *Qwen4 engine by Peasant Smith / Project Maya - https://github.com/mw00/project-maya* — [LICENSES.md](LICENSES.md)
 lists the paths.
 
+Fork note: Qwen4 split thinking/answer temperature (request API and run-config defaults) is documented in
+[docs/QWEN4_SPLIT_TEMP.md](docs/QWEN4_SPLIT_TEMP.md).
+
 ## Quick start
 
 ```sh

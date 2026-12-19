@@ -142,6 +142,10 @@ class sampler {
     // the sampler is then unchanged.
     void reset(const sampling_params & p, uint64_t seed);
 
+    // Changes the temperature of an ongoing request without clearing its history (a Qwen4 request that samples
+    // its reasoning at one temperature and its answer at another). Throws q4::error for a NaN, like reset().
+    void set_temperature(float temperature);
+
     // Adds a token to the history the penalties count. Ids outside [0, n_vocab) (a picture's slots) are skipped.
     void accept(int32_t id);
     void accept(const int32_t * ids, size_t n);  // the same as n accept(id), but reads only the window's tail

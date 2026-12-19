@@ -592,7 +592,15 @@ bool spec_decoder::write_token(const float * row, int64_t at, int32_t tok, bool 
     ++n_gen_;
     last_tok_ = tok;
     if (tok == s_.think_end || (s_.think_also >= 0 && tok == s_.think_also)) {
-        think_open_ = false;  // (think_end_also ends the reasoning, and its budget, too)
+        if (think_open_) {
+            think_open_ = false;  // (think_end_also ends the reasoning, and its budget, too)
+            if (s_.switch_answer_temp) {
+                // Apply at the next round: the drafts already in this verify window were built with the thinking
+                // sampler, and changing the sampler inside the window would mix p and q of different temperatures.
+                pending_temp_        = true;
+                pending_temperature_ = s_.answer_temperature;
+            }
+        }
     }
     if (s_.wrote) {
         s_.wrote(tok);
@@ -990,6 +998,13 @@ void spec_decoder::finish_top(const std::vector<top_logit> & t) {
 }
 
 void spec_decoder::round() {
+    if (pending_temp_) {
+        s_.smp->set_temperature(pending_temperature_);
+        if (q_smp_) {
+            q_smp_->set_temperature(pending_temperature_);
+        }
+        pending_temp_ = false;
+    }
     const plan &   p = prepare();
     seq_input      in;
     in.n      = (int64_t) p.input.size();

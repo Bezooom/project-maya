@@ -257,6 +257,11 @@ struct gen_req {
     int64_t              think_budget = -1;  // -1: none
     int32_t              think_end    = -1;  // -1: none
     int32_t              think_also   = -1;  // think_end_also: another id that ends the reasoning (-1: none)
+    bool                 has_think_temp = false;  // think_temp / answer_temp: phase temperatures for a Qwen4 request
+    bool                 has_answer_temp = false;
+    bool                 phase_temps = false;
+    float                think_temperature = 0.0f;
+    float                answer_temperature = 0.0f;
     int64_t              think_soft   = -1;  // -1: none; the soft close (6.4): a boundary token past it ends it
     std::vector<int32_t> think_stop;         // the soft close's tables (6.4), ascending: a sentence's or line's end,
     std::vector<int32_t> think_weak;         // a bare . ! ? (only when the token before is not in think_dig),
@@ -283,6 +288,11 @@ struct gen_req {
         think_budget = -1;
         think_end    = -1;
         think_also   = -1;
+        has_think_temp = false;
+        has_answer_temp = false;
+        phase_temps = false;
+        think_temperature = 0.0f;
+        answer_temperature = 0.0f;
         think_soft   = -1;
         think_stop.clear();
         think_weak.clear();
@@ -366,6 +376,18 @@ std::string parse_gen(const std::string & line, uint32_t n_vocab, int logprobs_m
                 return bad(FINITE);
             }
             r.sp.temperature = x;
+        } else if (k == "think_temp") {  // reasoning temperature (with answer_temp)
+            if (!real()) {
+                return bad(FINITE);
+            }
+            r.think_temperature = x;
+            r.has_think_temp = true;
+        } else if (k == "answer_temp") {  // answer temperature after thinking closes (with think_temp)
+            if (!real()) {
+                return bad(FINITE);
+            }
+            r.answer_temperature = x;
+            r.has_answer_temp = true;
         } else if (k == "top_p") {  // >= 1: off; <= 0: the most likely token alone (llama.cpp's top_p)
             if (!real()) {
                 return bad(FINITE);
@@ -558,6 +580,14 @@ std::string parse_gen(const std::string & line, uint32_t n_vocab, int logprobs_m
                 return e2;
             }
         }
+    }
+    if (r.has_think_temp || r.has_answer_temp) {
+        if (!(r.has_think_temp && r.has_answer_temp)) {
+            return "think_temp and answer_temp must be given together";
+        }
+        r.phase_temps = true;
+        // the request starts in reasoning when think_end is set; otherwise it is already the answer
+        r.sp.temperature = r.think_end >= 0 ? r.think_temperature : r.answer_temperature;
     }
     for (size_t i = 0; i < r.ids.size(); ++i) {
         if (r.ids[i] < 0 || (uint32_t) r.ids[i] >= n_vocab) {
@@ -1931,6 +1961,8 @@ struct serve_session::impl {
                     ds.think_budget = r.think_budget;
                     ds.think_end    = r.think_end;
                     ds.think_also   = r.think_also;
+                    ds.switch_answer_temp = r.phase_temps;
+                    ds.answer_temperature = r.answer_temperature;
                     ds.want_lp      = want_lp;
                     ds.cvec         = cvec_on;
                     ds.ablate       = ablate_on;
@@ -2344,7 +2376,12 @@ struct serve_session::impl {
         }
         ++s.n_gen;
         if (tok == s.r.think_end || (s.r.think_also >= 0 && tok == s.r.think_also)) {
-            s.think_open = false;  // (6.2: think_end_also ends the reasoning, and its budget, too)
+            if (s.think_open) {
+                s.think_open = false;  // (6.2: think_end_also ends the reasoning, and its budget, too)
+                if (s.r.phase_temps) {
+                    s.smp->set_temperature(s.r.answer_temperature);
+                }
+            }
         }
         std::string b = strf("T %lld %d\n", (long long) s.rid, tok);
         if (s.want_lp) {

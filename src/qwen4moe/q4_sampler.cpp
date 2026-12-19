@@ -322,6 +322,21 @@ void sampler::reset(const sampling_params & p, uint64_t seed) {
     wsum_  = 0;
 }
 
+void sampler::set_temperature(float temperature) {
+    if (std::isnan(temperature)) {
+        bad("temperature is not a number");
+    }
+    p_.temperature = temperature;
+    greedy_        = !(temperature > 0.0f);
+    sT_            = greedy_ ? 0.0 : kLog2e / (double) temperature;
+    const size_t V = (size_t) n_vocab_;
+    if (!greedy_ && cand_.size() != V) {
+        cand_.resize(V);
+        idx_.resize(V);
+        hist_.resize(2048);
+    }
+}
+
 void sampler::clear_history() {
     for (size_t k = 0; k < seen_n_; ++k) {
         cnt_[(size_t) seen_[k]] = 0;

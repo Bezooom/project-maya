@@ -1013,7 +1013,8 @@ PENALTY_WINDOW_MAX = 4096
 # a request's sampling fields and their JSON type (True: an integer); llama.cpp's names for two of them
 SAMPLING_TYPES = (("temperature", False), ("top_p", False), ("min_p", False), ("presence_penalty", False),
                   ("frequency_penalty", False), ("repetition_penalty", False), ("top_k", True),
-                  ("penalty_last_n", True), ("seed", True))
+                  ("penalty_last_n", True), ("seed", True),
+                  ("thinking_temperature", False), ("answer_temperature", False))
 
 
 def check_request_sampling(req: dict) -> None:
@@ -1055,6 +1056,8 @@ def check_request_sampling(req: dict) -> None:
             raise ValueError(what)
     if isinstance(req.get("penalty_last_n"), int) and req["penalty_last_n"] < -1:
         raise ValueError(f"{window_key}: -1 (the whole context), 0 (no penalties) or a positive number of tokens")
+    if (req.get("thinking_temperature") is not None) != (req.get("answer_temperature") is not None):
+        raise ValueError("thinking_temperature and answer_temperature must be given together")
     guard = req.get("loop_guard")                   # the loop guard for this request only (serve/loop_guard.py)
     if guard is not None and not isinstance(guard, bool):
         if isinstance(guard, str) and guard.strip().lower() in ("true", "false", "on", "off", "1", "0"):
@@ -1783,6 +1786,11 @@ class StrataEngine:
     def sampling_keys(sampling: dict) -> str:
         keys = ""
         t = sampling.get("temperature")
+        tt, at = sampling.get("thinking_temperature"), sampling.get("answer_temperature")
+        phase = ""
+        if isinstance(tt, (int, float)) and not isinstance(tt, bool) and \
+                isinstance(at, (int, float)) and not isinstance(at, bool):
+            phase = f" think_temp={float(tt)!r} answer_temp={float(at)!r}"
         tb, te = sampling.get("_think_budget"), sampling.get("_think_end")   # the run config's (StrataService.run)
         think = f" think_budget={tb} think_end={te}" if isinstance(tb, int) and isinstance(te, int) and tb > 0 and \
             te >= 0 else ""
@@ -1840,7 +1848,7 @@ class StrataEngine:
             # temperature 0 is greedy: the engine reads temperature=0 as that whatever else the line says, and no other
             # sampler key goes (with only a config's top_p the engine took its sampled path: not deterministic) - but
             # the penalties do: they change the logits greedy picks from (#273: a greedy answer's loops)
-            return (" temperature=0" + penalty_keys + think + tune_keys + StrataEngine.projection_key(sampling) +
+            return (" temperature=0" + penalty_keys + think + phase + tune_keys + StrataEngine.projection_key(sampling) +
                     bias_key + StrataEngine.restore_keys(sampling) + StrataEngine.logprob_key(sampling))
         if isinstance(t, (int, float)) and float(t) > 0.0:
             keys += f" temperature={float(t)!r}"
@@ -1858,7 +1866,7 @@ class StrataEngine:
         seed = sampling.get("seed")
         if isinstance(seed, int) and seed > 0:
             keys += f" seed={seed}"
-        keys += think + tune_keys
+        keys += think + tune_keys + phase
         return (keys + StrataEngine.projection_key(sampling) + bias_key + StrataEngine.restore_keys(sampling) +
                 StrataEngine.logprob_key(sampling))
 
@@ -8688,11 +8696,12 @@ def think_budget_at_max(template, cfg: dict, budget: int) -> int:
 
 def sampling_defaults_from_config(cfg: dict) -> dict:
     """The run config's optional `sampling` block: defaults for the sampling fields a request leaves out, so
-    a plain client gets configured sampling instead of greedy.  Supported: temperature, top_p, top_k, min_p,
-    presence_penalty, repetition_penalty, frequency_penalty, penalty_last_n, seed.  The request's own fields
-    always win - an explicit temperature=0 still means greedy, a field set to null falls back to the default.
-    A bad value refuses to start the server (a typo'd config should not quietly change sampling); unknown keys
-    are named at startup and ignored."""
+    a plain client gets configured sampling instead of greedy.  Supported: temperature, thinking_temperature,
+    answer_temperature, top_p, top_k, min_p, presence_penalty, repetition_penalty, frequency_penalty,
+    penalty_last_n, seed.  thinking_temperature and answer_temperature must be given together; they set the
+    default reasoning/answer split.  The request's own fields always win - an explicit temperature=0 still means
+    greedy, a field set to null falls back to the default.  A bad value refuses to start the server (a typo'd
+    config should not quietly change sampling); unknown keys are named at startup and ignored."""
     out = {}
     for key, value in (cfg.get("sampling") or {}).items():
         if value is None:
@@ -8701,6 +8710,10 @@ def sampling_defaults_from_config(cfg: dict) -> dict:
         if key == "temperature":
             if not number or value < 0:
                 raise SystemExit(f"[maya] config sampling.temperature={value!r}: expected a number >= 0 (0 = greedy)")
+            out[key] = float(value)
+        elif key in ("thinking_temperature", "answer_temperature"):
+            if not number or not 0 <= value <= 2:
+                raise SystemExit(f"[maya] config sampling.{key}={value!r}: expected a number in [0, 2]")
             out[key] = float(value)
         elif key == "top_p":
             if not number or not 0 < value <= 1:
@@ -8747,6 +8760,8 @@ def sampling_defaults_from_config(cfg: dict) -> dict:
             out[key] = value
         else:
             print(f"[maya] config sampling.{key}={value!r}: unknown key, ignored", flush=True)
+    if ("thinking_temperature" in out) != ("answer_temperature" in out):
+        raise SystemExit("[maya] config sampling.thinking_temperature and sampling.answer_temperature must be given together")
     return out
 
 
